@@ -30,6 +30,7 @@ export type Database = {
           user_nome: string
           user_role: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dados_anteriores?: Json | null
@@ -90,6 +91,7 @@ export type Database = {
           valor_inventario: number | null
           variedade: string | null
         }
+        ComputedFields: never
         Insert: {
           altura?: number | null
           ativo?: boolean | null
@@ -193,6 +195,7 @@ export type Database = {
           valor_inventario: number | null
           variedade: string | null
         }
+        ComputedFields: never
         Insert: {
           altura?: number | null
           bundle_id?: string | null
@@ -301,6 +304,7 @@ export type Database = {
           telefone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           codigo_postal?: string | null
@@ -356,6 +360,7 @@ export type Database = {
           valorizacao: number | null
           variedade: string | null
         }
+        ComputedFields: never
         Insert: {
           acabamento?: string | null
           altura?: number | null
@@ -420,6 +425,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           codigo: string
@@ -445,7 +451,7 @@ export type Database = {
           created_at: string
           criado_por: string | null
           descricao: string
-          documentos: Json
+          documentos: NonNullable<Json>
           estado_operacao: string | null
           estado_validacao: string
           id: string
@@ -454,11 +460,12 @@ export type Database = {
           updated_at: string
           validado_por: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           criado_por?: string | null
           descricao: string
-          documentos?: Json
+          documentos?: NonNullable<Json>
           estado_operacao?: string | null
           estado_validacao?: string
           id?: string
@@ -471,7 +478,7 @@ export type Database = {
           created_at?: string
           criado_por?: string | null
           descricao?: string
-          documentos?: Json
+          documentos?: NonNullable<Json>
           estado_operacao?: string | null
           estado_validacao?: string
           id?: string
@@ -499,6 +506,7 @@ export type Database = {
           id: string
           tipo_ficheiro: string | null
         }
+        ComputedFields: never
         Insert: {
           adenda_id: string
           created_at?: string
@@ -551,6 +559,7 @@ export type Database = {
           tipo_produto: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cancelado?: boolean
           cancelado_em?: string | null
@@ -701,6 +710,7 @@ export type Database = {
           variedade: string | null
           volume_m3: number | null
         }
+        ComputedFields: never
         Insert: {
           acabamento?: string | null
           altura_cm?: number | null
@@ -846,6 +856,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           avatar_url?: string | null
@@ -894,6 +905,7 @@ export type Database = {
           tipo_produto: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           id_mm?: string | null
@@ -935,6 +947,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
