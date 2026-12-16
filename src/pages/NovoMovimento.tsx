@@ -379,6 +379,8 @@ export default function NovoMovimento() {
               foto1_url: blocoFoto1 || null,
               foto2_url: blocoFoto2 || null,
               foto3_url: blocoFoto3 || null,
+              // Sem peso o bloco não contaria como disponível: fica com medição pendente para continuar visível
+              ...(Number(novoProdutoPeso) > 0 ? {} : { medicao_pendente: true }),
             } as any)
             .select('id')
             .single();

@@ -284,6 +284,13 @@ export default function InventarioEditModal({ forma, data, itemId, photosOnly = 
       updates.valor_inventario = preco != null ? Number((totalM2 * preco).toFixed(2)) : null;
     } else if (forma === 'bloco') {
       const kg = current('quantidade_kg');
+      // Um bloco ativo sem peso deixaria de contar como disponível (isBlocoDisponivel):
+      // peso vazio → medição pendente (continua visível); peso > 0 → medição fechada.
+      // Zero explícito fica como está (bloco consumido).
+      if ('quantidade_kg' in updates) {
+        if (kg == null) updates.medicao_pendente = true;
+        else if (kg > 0 && (data as Bloco).medicao_pendente === true) updates.medicao_pendente = false;
+      }
       updates.valor_inventario = kg != null && preco != null ? Number(((kg / 1000) * preco).toFixed(2)) : null;
     } else {
       const m2 = current('quantidade_m2');
