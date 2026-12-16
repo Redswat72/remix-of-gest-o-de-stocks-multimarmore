@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatTons, kgToTons, tonsToKg } from '@/lib/blocoPeso';
+import { buildMedicaoUpdate } from '@/lib/blocoMedicao';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Ruler } from 'lucide-react';
 import { useSupabaseEmpresa } from '@/hooks/useSupabaseEmpresa';
@@ -29,23 +29,19 @@ export default function MedicaoPendenteModal({ open, onOpenChange, blocoId, idMm
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const updates: Record<string, unknown> = {
-        medicao_pendente: false,
-        comprimento: comprimento ? Number(comprimento) : null,
-        largura: largura ? Number(largura) : null,
-        altura: altura ? Number(altura) : null,
-        quantidade_kg: tonsToKg(quantidadeKg),
-      };
+      const { updates, completa } = buildMedicaoUpdate({ comprimento, largura, altura, pesoTons: quantidadeKg });
       const { error } = await supabase.from('blocos').update(updates).eq('id', blocoId);
       if (error) throw error;
+      return completa;
     },
-    onSuccess: () => {
+    onSuccess: (completa) => {
       queryClient.invalidateQueries({ queryKey: ['blocos'] });
       queryClient.invalidateQueries({ queryKey: ['blocos-unificado'] });
       queryClient.invalidateQueries({ queryKey: ['chapas-unificado'] });
       queryClient.invalidateQueries({ queryKey: ['ladrilho-unificado'] });
       queryClient.invalidateQueries({ queryKey: ['stock-unificado'] });
-      toast.success(t('inventory.measurement.successMsg'));
+      if (completa) toast.success(t('inventory.measurement.successMsg'));
+      else toast.warning(t('inventory.measurement.missingWeightMsg'));
       onOpenChange(false);
     },
     onError: (err: Error) => {
@@ -86,6 +82,10 @@ export default function MedicaoPendenteModal({ open, onOpenChange, blocoId, idMm
               <Input type="number" min={0} step="0.001" value={quantidadeKg} onChange={e => setQuantidadeKg(e.target.value)} />
             </div>
           </div>
+
+          {!(Number(String(quantidadeKg).replace(',', '.')) > 0) && (
+            <p className="text-sm text-orange-700 dark:text-orange-300">{t('inventory.measurement.weightHint')}</p>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>{t('actions.cancel')}</Button>

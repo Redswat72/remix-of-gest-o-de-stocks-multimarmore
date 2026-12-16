@@ -908,7 +908,9 @@
       "height": "Altura",
       "weight": "Peso (t)",
       "save": "Guardar Medição",
-      "successMsg": "Medição atualizada com sucesso"
+      "successMsg": "Medição atualizada com sucesso",
+      "missingWeightMsg": "Medidas guardadas. Falta o peso: o bloco continua com medição pendente.",
+      "weightHint": "Sem peso, o bloco fica com a medição pendente até o peso ser registado."
     }
   },
   "products": {

@@ -908,7 +908,9 @@
       "height": "Height",
       "weight": "Weight (t)",
       "save": "Save Measurement",
-      "successMsg": "Measurement updated successfully"
+      "successMsg": "Measurement updated successfully",
+      "missingWeightMsg": "Measurements saved. Weight is missing: the block stays pending measurement.",
+      "weightHint": "Without a weight, the block stays pending measurement until the weight is recorded."
     }
   },
   "products": {
