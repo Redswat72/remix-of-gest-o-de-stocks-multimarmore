@@ -68,7 +68,7 @@ export function useStoreProducts(company: CompanySlug) {
       const products: StoreProduct[] = [];
 
       // Map blocos
-      for (const b of blocos.filter((x: any) => isBlocoDisponivel(x))) {
+      for (const b of blocos.filter((x: any) => isBlocoDisponivel(x) && x.medicao_pendente !== true)) {
         const images = collectImages(b.foto1_url, b.foto2_url);
         products.push({
           id: b.id,

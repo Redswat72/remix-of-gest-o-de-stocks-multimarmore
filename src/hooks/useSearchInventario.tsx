@@ -1,3 +1,4 @@
+import { isBlocoDisponivel } from '@/lib/blocoDisponivel';
 import { useQuery } from '@tanstack/react-query';
 import { useSupabaseEmpresa } from '@/hooks/useSupabaseEmpresa';
 
@@ -23,14 +24,14 @@ export function useSearchInventario(search?: string) {
       // Search blocos — only ativo = true
       const { data: blocos } = await supabase
         .from('blocos')
-        .select('id, id_mm, variedade, parque')
+        .select('*')
         .ilike('id_mm', `%${search}%`)
         .eq('ativo', true)
-        .gt('quantidade_kg', 0)
-        .limit(20);
+        .limit(60);
 
       if (blocos) {
-        for (const b of blocos) {
+        // Peso > 0 ou sobra de corte parcial à espera de medição
+        for (const b of (blocos as any[]).filter(isBlocoDisponivel).slice(0, 20)) {
           results.push({
             id: b.id,
             id_mm: b.id_mm,
