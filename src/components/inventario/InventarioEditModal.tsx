@@ -1,3 +1,4 @@
+import { recalcularChapa, campoInalterado } from '@/lib/chapaEdicao';
 import { useState, useRef } from 'react';
 import { formatTons, kgToTons, tonsToKg } from '@/lib/blocoPeso';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -251,6 +252,11 @@ export default function InventarioEditModal({ forma, data, itemId, photosOnly = 
       if (f.computed) return;
       if (isOperador && !f.operadorEditable) return;
       const newVal = fieldValues[f.field];
+      // Só se grava o que foi alterado: um campo intocado nunca é reescrito
+      // (evita apagar datas em formato antigo ou totais vindos da importação).
+      // O peso do bloco segue sempre, por causa da regra de medição pendente.
+      const pesoBloco = f.field === 'quantidade_kg' && forma === 'bloco';
+      if (!pesoBloco && campoInalterado(newVal, f.value)) return;
       if (f.type === 'number') {
         updates[f.field] = f.field === 'quantidade_kg' && forma === 'bloco'
           ? tonsToKg(newVal as string | number | null)
@@ -270,18 +276,7 @@ export default function InventarioEditModal({ forma, data, itemId, photosOnly = 
     const preco = current('preco_unitario');
 
     if (forma === 'chapa') {
-      let totalChapas = 0;
-      let totalM2 = 0;
-      for (let i = 1; i <= 4; i++) {
-        const qtd = current(`parga${i}_quantidade`) ?? 0;
-        const cmp = current(`parga${i}_comprimento`) ?? 0;
-        const alt = current(`parga${i}_altura`) ?? 0;
-        totalChapas += qtd;
-        totalM2 += (qtd * cmp * alt) / 10000;
-      }
-      updates.num_chapas = totalChapas;
-      updates.quantidade_m2 = Number(totalM2.toFixed(4));
-      updates.valor_inventario = preco != null ? Number((totalM2 * preco).toFixed(2)) : null;
+      Object.assign(updates, recalcularChapa(data as unknown as Record<string, unknown>, updates));
     } else if (forma === 'bloco') {
       const kg = current('quantidade_kg');
       // Um bloco ativo sem peso deixaria de contar como disponível (isBlocoDisponivel):
@@ -294,13 +289,20 @@ export default function InventarioEditModal({ forma, data, itemId, photosOnly = 
       updates.valor_inventario = kg != null && preco != null ? Number(((kg / 1000) * preco).toFixed(2)) : null;
     } else {
       const m2 = current('quantidade_m2');
-      updates.valor_inventario = m2 != null && preco != null ? Number((m2 * preco).toFixed(2)) : null;
+      if ('preco_unitario' in updates || 'quantidade_m2' in updates) {
+        updates.valor_inventario = m2 != null && preco != null ? Number((m2 * preco).toFixed(2)) : null;
+      }
     }
 
     if (!isOperador) {
       photoSlots.forEach(s => {
-        updates[s.field] = photoUrls[s.field] || null;
+        if ((photoUrls[s.field] || null) !== (s.currentUrl || null)) updates[s.field] = photoUrls[s.field] || null;
       });
+    }
+
+    if (Object.keys(updates).length === 0) {
+      setOpen(false);
+      return;
     }
 
     // As bases reais não têm todas as colunas em todas as tabelas (ex.: ladrilho sem `linha`).

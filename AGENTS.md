@@ -9,3 +9,5 @@
 - Production permissions per yard go through the pure `verificarPermissaoProducao` (src/lib/permissoesProducao.ts); MM001 additionally requires an explicit grant row in the Multimarmore `permissoes_producao_parque` table, so role alone never authorises it. An admin holding that grant may produce slabs and split blocks in any yard; an MM001 operator with the grant and `tem_producao` may do both only in MM001.
 
 - Measuring a partial-cut remainder goes through `buildMedicaoUpdate` (src/lib/blocoMedicao.ts): `medicao_pendente` is cleared only when a weight > 0 is saved, so a block never ends up neither pending nor weighted (which `isBlocoDisponivel` would hide).
+
+- The inventory edit form sends only the fields the user changed, and slab totals are recalculated only through `recalcularChapa` (src/lib/chapaEdicao.ts) when a parga or the price changes and never to zero, because the real DB deactivates any item whose quantity reaches zero.
