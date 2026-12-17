@@ -10,4 +10,4 @@
 
 - Measuring a partial-cut remainder goes through `buildMedicaoUpdate` (src/lib/blocoMedicao.ts): `medicao_pendente` is cleared only when a weight > 0 is saved, so a block never ends up neither pending nor weighted (which `isBlocoDisponivel` would hide).
 
-- The inventory edit form sends only the fields the user changed, and slab totals are recalculated only through `recalcularChapa` (src/lib/chapaEdicao.ts) when a parga or the price changes and never to zero, because the real DB deactivates any item whose quantity reaches zero.
+- The inventory edit form sends only the fields the user changed, and slab totals are recalculated only through `recalcularChapa` (src/lib/chapaEdicao.ts) when a parga, the slab's direct largura/altura or the price changes and never to zero (`protegerTotaisChapa` strips empty/zero totals before the write), because the real DB deactivates any item whose quantity reaches zero.

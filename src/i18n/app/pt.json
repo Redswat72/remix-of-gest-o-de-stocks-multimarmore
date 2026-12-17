@@ -889,6 +889,8 @@
         "lengthCm": "Comprimento (cm)",
         "widthCm": "Largura (cm)",
         "heightCm": "Altura (cm)",
+        "slabWidth": "Largura da chapa (m ou cm)",
+        "slabHeight": "Altura da chapa (m ou cm)",
         "weightKg": "Peso (t)",
         "pricePerKg": "Preço/kg",
         "numSlabs": "Nº Chapas",

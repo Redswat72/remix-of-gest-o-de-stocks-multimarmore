@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { recalcularChapa, campoInalterado } from './chapaEdicao';
+import { recalcularChapa, campoInalterado, protegerTotaisChapa } from './chapaEdicao';
 
 // Chapa importada só com totais, sem medidas por parga (caso das 2697 e 2664)
 const semPargas = { quantidade_m2: 48.6, num_chapas: 12, preco_unitario: 50, valor_inventario: 2430 };
@@ -28,6 +28,40 @@ describe('recalcularChapa', () => {
     const r = recalcularChapa(semPargas, { parga1_quantidade: 12 });
     expect(r).toEqual({ num_chapas: 12 });
     expect(recalcularChapa(comPargas, { parga1_quantidade: null })).toEqual({});
+  });
+});
+
+describe('editar as dimensões da chapa', () => {
+  // 2697: 14 chapas de 2,40 × 1,35 m, sem medidas por parga
+  const c2697 = { num_chapas: 14, largura: 2.4, altura: 1.35, quantidade_m2: 45.36, preco_unitario: 18.125, valor_inventario: 822.15 };
+
+  it('mudar a largura recalcula os m² pelo nº de chapas e mantém as chapas', () => {
+    expect(recalcularChapa(c2697, { largura: 2.5 })).toEqual({ quantidade_m2: 47.25, valor_inventario: 856.41 });
+  });
+
+  it('aceita a medida em centímetros', () => {
+    expect(recalcularChapa(c2697, { largura: 250, altura: 135 })).toEqual({ quantidade_m2: 47.25, valor_inventario: 856.41 });
+  });
+
+  it('apagar ou zerar uma medida nunca põe os totais a zero', () => {
+    expect(recalcularChapa(c2697, { largura: null })).toEqual({});
+    expect(recalcularChapa(c2697, { altura: 0 })).toEqual({});
+    expect(recalcularChapa({ ...c2697, num_chapas: null }, { largura: 2.5 })).toEqual({});
+  });
+
+  it('com medidas nas pargas, são as pargas que mandam', () => {
+    expect(recalcularChapa({ ...comPargas, largura: 3, altura: 1.45 }, { largura: 2 })).toEqual({});
+  });
+
+  it('medir uma parga de uma chapa sem pargas passa a usar essa medida', () => {
+    expect(recalcularChapa(c2697, { parga1_quantidade: 14, parga1_comprimento: 250, parga1_altura: 135 })).toEqual({
+      num_chapas: 14, quantidade_m2: 47.25, valor_inventario: 856.41,
+    });
+  });
+
+  it('a barreira final retira totais vazios ou a zero', () => {
+    expect(protegerTotaisChapa({ fornecedor: 'X', num_chapas: 0, quantidade_m2: null })).toEqual({ fornecedor: 'X' });
+    expect(protegerTotaisChapa({ num_chapas: 14, quantidade_m2: 47.25 })).toEqual({ num_chapas: 14, quantidade_m2: 47.25 });
   });
 });
 

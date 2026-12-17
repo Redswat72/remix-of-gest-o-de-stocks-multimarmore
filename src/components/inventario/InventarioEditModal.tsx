@@ -1,4 +1,4 @@
-import { recalcularChapa, campoInalterado } from '@/lib/chapaEdicao';
+import { recalcularChapa, campoInalterado, protegerTotaisChapa } from '@/lib/chapaEdicao';
 import { useState, useRef } from 'react';
 import { formatTons, kgToTons, tonsToKg } from '@/lib/blocoPeso';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -105,6 +105,8 @@ function getEditableFields(forma: FormaInventario, data: Bloco | Chapa | Ladrilh
       { label: t('inventory.edit.fields.numSlabs'), field: 'num_chapas', value: d.num_chapas, type: 'number', computed: true },
       { label: t('inventory.edit.fields.areaM2'), field: 'quantidade_m2', value: d.quantidade_m2, type: 'number', computed: true },
       { label: t('inventory.edit.fields.pricePerM2'), field: 'preco_unitario', value: d.preco_unitario, type: 'number' },
+      { label: t('inventory.edit.fields.slabWidth'), field: 'largura', value: d.largura, type: 'number' },
+      { label: t('inventory.edit.fields.slabHeight'), field: 'altura', value: d.altura, type: 'number' },
     ];
     const row = d as unknown as Record<string, unknown>;
     for (let i = 1; i <= 4; i++) {
@@ -186,6 +188,19 @@ export default function InventarioEditModal({ forma, data, itemId, photosOnly = 
     photoSlots.forEach(s => { vals[s.field] = s.currentUrl; });
     return vals;
   });
+
+  // Pré-visualização dos totais da chapa enquanto se editam as medidas
+  const totaisChapa = (() => {
+    if (forma !== 'chapa' || photosOnly) return {} as Record<string, unknown>;
+    const alterados: Record<string, unknown> = {};
+    editableFields.forEach(f => {
+      if (f.computed || f.type !== 'number') return;
+      const v = fieldValues[f.field];
+      if (campoInalterado(v, f.value)) return;
+      alterados[f.field] = v != null && v !== '' ? Number(v) : null;
+    });
+    return recalcularChapa(data as unknown as Record<string, unknown>, alterados);
+  })();
 
   const updateMutation = useMutation({
     mutationFn: async (updates: Record<string, unknown>) => {
@@ -277,6 +292,8 @@ export default function InventarioEditModal({ forma, data, itemId, photosOnly = 
 
     if (forma === 'chapa') {
       Object.assign(updates, recalcularChapa(data as unknown as Record<string, unknown>, updates));
+      const seguros = protegerTotaisChapa(updates);
+      Object.keys(updates).forEach(k => { if (!(k in seguros)) delete updates[k]; });
     } else if (forma === 'bloco') {
       const kg = current('quantidade_kg');
       // Um bloco ativo sem peso deixaria de contar como disponível (isBlocoDisponivel):
@@ -357,7 +374,7 @@ export default function InventarioEditModal({ forma, data, itemId, photosOnly = 
                   </Label>
                   <Input
                     type={f.type}
-                    value={fieldValues[f.field] ?? ''}
+                    value={(f.computed && f.field in totaisChapa ? (totaisChapa[f.field] as number) : fieldValues[f.field]) ?? ''}
                     disabled={locked}
                     className={cn(locked && 'bg-muted cursor-not-allowed opacity-60')}
                     onChange={e => setFieldValues(prev => ({
