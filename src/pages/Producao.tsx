@@ -342,8 +342,14 @@ export default function Producao() {
 
       const novasChapas = pargasNorm.reduce((s, p) => s + (p.quantidade || 0), 0);
       const novaArea = Math.round(pargasNorm.reduce((s, p) => (!p.comprimento || !p.altura ? s : s + (p.quantidade! * p.comprimento * p.altura) / 10000), 0) * 100) / 100;
-      const totalChapas = slots.reduce((s, p) => s + (p?.quantidade || 0), 0);
-      const areaTotal = slots.reduce((s, p) => (!p || !p.comprimento || !p.altura ? s : s + (p.quantidade * p.comprimento * p.altura) / 10000), 0);
+      // Chapa já existente: soma a nova produção aos totais gravados, em vez de os recalcular pelas pargas.
+      // Há chapas com totais vindos da importação (ou já parcialmente vendidas) cujas pargas não batem com o total.
+      const totalChapas = existingChapa
+        ? (Number(existingChapa.num_chapas) || 0) + novasChapas
+        : slots.reduce((s, p) => s + (p?.quantidade || 0), 0);
+      const areaTotal = existingChapa
+        ? (Number(existingChapa.quantidade_m2) || 0) + novaArea
+        : slots.reduce((s, p) => (!p || !p.comprimento || !p.altura ? s : s + (p.quantidade * p.comprimento * p.altura) / 10000), 0);
       const areaRounded = Math.round(areaTotal * 100) / 100;
       const precoChapa = existingChapa?.preco_unitario ?? precoUnit;
       const valorInv = precoChapa != null ? Math.round(areaRounded * Number(precoChapa) * 100) / 100 : null;
