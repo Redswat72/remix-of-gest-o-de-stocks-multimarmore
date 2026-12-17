@@ -303,6 +303,14 @@ export default function InventarioEditModal({ forma, data, itemId, photosOnly = 
       });
     }
 
+    // As bases reais não têm todas as colunas em todas as tabelas (ex.: ladrilho sem `linha`).
+    // Um campo que a ficha carregada não tem e que ficou vazio não é enviado, para não bloquear a gravação.
+    const linhaAtual = data as unknown as Record<string, unknown>;
+    Object.keys(updates).forEach(k => {
+      const v = updates[k];
+      if (!(k in linhaAtual) && (v == null || v === '' || k === 'medicao_pendente')) delete updates[k];
+    });
+
     updateMutation.mutate(updates);
   };
 
