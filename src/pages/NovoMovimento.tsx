@@ -108,7 +108,6 @@ export default function NovoMovimento() {
   const [blocoFoto2, setBlocoFoto2] = useState('');
   const [blocoFoto3, setBlocoFoto3] = useState('');
   const [ladrilhoFoto1, setLadrilhoFoto1] = useState('');
-  const [ladrilhoFoto2, setLadrilhoFoto2] = useState('');
   const [pargaDims, setPargaDims] = useState<{ quantidade: number | ''; comprimento: number | ''; altura: number | ''; espessura: number | '' }[]>(
     Array.from({ length: 4 }, () => ({ quantidade: '', comprimento: '', altura: '', espessura: '' }))
   );
@@ -431,10 +430,10 @@ export default function NovoMovimento() {
               ...(ladrilhoM2 > 0 ? { quantidade_m2: Math.round(ladrilhoM2 * 10000) / 10000 } : {}),
               preco_unitario: precoNum,
               valor_inventario: precoNum != null && ladrilhoM2 > 0 ? round2(ladrilhoM2 * precoNum) : null,
-              fornecedor: origemMaterial === 'adquirido' ? fornecedor || null : null,
+              ...(origemMaterial === 'adquirido' && fornecedor ? { fornecedor } : {}),
               entrada_stock: today,
-              foto1_url: ladrilhoFoto1 || null,
-              foto2_url: ladrilhoFoto2 || null,
+              // A tabela ladrilho só tem uma coluna de fotografia (foto_amostra_url).
+              foto_amostra_url: ladrilhoFoto1 || null,
             } as any)
             .select('id')
             .single();
@@ -1080,17 +1079,15 @@ export default function NovoMovimento() {
                 <div className="space-y-3">
                   <Label className="text-base font-semibold">{t('movements.fotografias')}</Label>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    {[1, 2].map((n) => (
-                      <div key={n} className="space-y-1">
-                        <Label className="text-sm">{t('movements.fotoN', { n })}</Label>
-                        <PhotoUploadField
-                          value={n === 1 ? ladrilhoFoto1 : ladrilhoFoto2}
-                          onChange={n === 1 ? setLadrilhoFoto1 : setLadrilhoFoto2}
-                          idMM={novoProdutoIdMM}
-                          fileLabel={`foto${n}`}
-                        />
-                      </div>
-                    ))}
+                    <div className="space-y-1">
+                      <Label className="text-sm">{t('inventory.detail.photoSample')}</Label>
+                      <PhotoUploadField
+                        value={ladrilhoFoto1}
+                        onChange={setLadrilhoFoto1}
+                        idMM={novoProdutoIdMM}
+                        fileLabel="foto1"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
