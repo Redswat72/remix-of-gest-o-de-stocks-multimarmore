@@ -33,11 +33,12 @@ export function recalcularChapa(atual: Linha, updates: Linha): Linha {
     }
   }
   const medidaAlterada = 'largura' in updates || 'altura' in updates;
+  const quantidadeAlterada = 'num_chapas' in updates;
 
-  let m2 = num(atual.quantidade_m2);
-  let m2Alterado = false;
+  let m2 = valor('quantidade_m2');
+  let m2Alterado = 'quantidade_m2' in updates;
 
-  if (pargaAlterada || medidaAlterada) {
+  if (pargaAlterada || medidaAlterada || quantidadeAlterada) {
     let totalChapas = 0;
     let totalM2 = 0;
     for (let i = 1; i <= 4; i++) {
@@ -48,16 +49,23 @@ export function recalcularChapa(atual: Linha, updates: Linha): Linha {
       totalM2 += (qtd * cmp * alt) / 10000;
     }
     // Nunca gravar zero a partir de pargas incompletas: a edição não é uma baixa de stock.
-    if (pargaAlterada && totalChapas > 0) extra.num_chapas = totalChapas;
+    if (pargaAlterada && !quantidadeAlterada && totalChapas > 0) extra.num_chapas = totalChapas;
 
-    if (!(totalM2 > 0)) {
+    if (quantidadeAlterada || !(totalM2 > 0)) {
       // Chapa sem medidas por parga: nº de chapas × largura × altura da chapa.
-      const n = totalChapas > 0 ? totalChapas : num(atual.num_chapas) ?? 0;
+      const n = quantidadeAlterada ? valor('num_chapas') ?? 0 : totalChapas > 0 ? totalChapas : num(atual.num_chapas) ?? 0;
       const larg = emMetros(valor('largura'));
       const alt = emMetros(valor('altura'));
       totalM2 = n > 0 && larg != null && alt != null ? n * larg * alt : 0;
+      // Sem medidas, preserva a área média existente por chapa.
+      const nAnterior = num(atual.num_chapas);
+      const m2Anterior = num(atual.quantidade_m2);
+      if (quantidadeAlterada && !(totalM2 > 0) && nAnterior > 0 && m2Anterior > 0) {
+        totalM2 = n * m2Anterior / nAnterior;
+      }
     }
-    if (totalM2 > 0) {
+    // A correção explícita dos m² pelo superadmin prevalece sobre o cálculo.
+    if (!('quantidade_m2' in updates) && totalM2 > 0) {
       const novo = Number(totalM2.toFixed(4));
       if (novo > 0 && novo !== m2) {
         m2 = novo;
@@ -73,6 +81,28 @@ export function recalcularChapa(atual: Linha, updates: Linha): Linha {
   }
 
   return extra;
+}
+
+/** Correções manuais são exclusivas do superadmin; nunca são uma baixa de stock. */
+export function podeEditarTotalChapa(isSuperadmin: boolean, photosOnly = false): boolean {
+  return isSuperadmin && !photosOnly;
+}
+
+export function prepararEdicaoChapa(atual: Linha, updates: Linha, isSuperadmin: boolean): Linha {
+  const out = { ...updates };
+  for (const campo of ['num_chapas', 'quantidade_m2']) {
+    if (!(campo in out)) continue;
+    if (!isSuperadmin) {
+      delete out[campo];
+      continue;
+    }
+    const n = num(out[campo]);
+    if (n == null || n <= 0 || (campo === 'num_chapas' && !Number.isInteger(n))) {
+      throw new Error('invalidSlabQuantity');
+    }
+    out[campo] = n;
+  }
+  return protegerTotaisChapa({ ...out, ...recalcularChapa(atual, out) });
 }
 
 /**

@@ -871,6 +871,8 @@
       "editSlab": "Editar Chapa",
       "editTile": "Editar Ladrilho",
       "operatorNote": "Podes editar apenas as dimensões e o peso deste bloco.",
+      "superadminQuantityNote": "Como superadmin, pode corrigir o nº de chapas e a área. Os valores devem ser positivos; os m² introduzidos prevalecem sobre o cálculo automático.",
+      "invalidSlabQuantity": "Indique um nº de chapas inteiro e positivo e uma área superior a zero. Esta edição não permite dar baixa de stock.",
       "photosOnlyNote": "Podes apenas gerir as fotografias deste registo.",
       "photos": "Fotografias",
       "noPhotos": "Sem fotografias.",

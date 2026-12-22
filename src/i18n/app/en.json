@@ -871,6 +871,8 @@
       "editSlab": "Edit Slab",
       "editTile": "Edit Tile",
       "operatorNote": "You can only edit the dimensions and weight of this block.",
+      "superadminQuantityNote": "As superadmin, you can correct the slab count and area. Values must be positive; entered m² take priority over automatic calculations.",
+      "invalidSlabQuantity": "Enter a positive whole slab count and an area greater than zero. This edit cannot be used to consume stock.",
       "photosOnlyNote": "You can only manage the photos of this record.",
       "photos": "Photos",
       "noPhotos": "No photos.",

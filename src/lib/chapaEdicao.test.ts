@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { recalcularChapa, campoInalterado, protegerTotaisChapa } from './chapaEdicao';
+import { recalcularChapa, campoInalterado, protegerTotaisChapa, prepararEdicaoChapa, podeEditarTotalChapa } from './chapaEdicao';
 
 // Chapa importada só com totais, sem medidas por parga (caso das 2697 e 2664)
 const semPargas = { quantidade_m2: 48.6, num_chapas: 12, preco_unitario: 50, valor_inventario: 2430 };
@@ -73,5 +73,43 @@ describe('campoInalterado', () => {
     expect(campoInalterado('Novo', 'Antigo')).toBe(false);
     expect(campoInalterado('', 300)).toBe(false);
     expect(campoInalterado(0, null)).toBe(false);
+  });
+});
+
+describe('correção de quantidades pelo superadmin', () => {
+  const atual = { num_chapas: 14, largura: 2.4, altura: 1.35, quantidade_m2: 45.36, preco_unitario: 18.125 };
+
+  it('autoriza apenas superadmin e nunca o modo de fotografias', () => {
+    expect(podeEditarTotalChapa(true)).toBe(true);
+    expect(podeEditarTotalChapa(false)).toBe(false);
+    expect(podeEditarTotalChapa(true, true)).toBe(false);
+    expect(prepararEdicaoChapa(atual, { num_chapas: 20, quantidade_m2: 60, fornecedor: 'X' }, false)).toEqual({ fornecedor: 'X' });
+  });
+
+  it('corrige o nº e recalcula área e valor sem apagar stock', () => {
+    expect(prepararEdicaoChapa(atual, { num_chapas: 10 }, true)).toEqual({
+      num_chapas: 10, quantidade_m2: 32.4, valor_inventario: 587.25,
+    });
+  });
+
+  it('respeita os m² introduzidos mesmo com medidas e pargas', () => {
+    expect(prepararEdicaoChapa({ ...atual, ...comPargas }, { num_chapas: 10, quantidade_m2: 30, largura: 2.5, parga1_quantidade: 4 }, true)).toEqual({
+      num_chapas: 10, quantidade_m2: 30, largura: 2.5, parga1_quantidade: 4, valor_inventario: 300,
+    });
+    expect(prepararEdicaoChapa(atual, { quantidade_m2: 40 }, true)).toEqual({ quantidade_m2: 40, valor_inventario: 725 });
+  });
+
+  it('sem medidas preserva a área média por chapa', () => {
+    expect(prepararEdicaoChapa(semPargas, { num_chapas: 6 }, true)).toEqual({ num_chapas: 6, quantidade_m2: 24.3, valor_inventario: 1215 });
+  });
+
+  it.each([0, -1, null, '', NaN, Infinity])('rejeita quantidade ou área inválida: %s', (v) => {
+    expect(() => prepararEdicaoChapa(atual, { num_chapas: v }, true)).toThrow('invalidSlabQuantity');
+    expect(() => prepararEdicaoChapa(atual, { quantidade_m2: v }, true)).toThrow('invalidSlabQuantity');
+  });
+
+  it('rejeita nº fracionário e mantém intacta uma edição só de fornecedor', () => {
+    expect(() => prepararEdicaoChapa(atual, { num_chapas: 1.5 }, true)).toThrow('invalidSlabQuantity');
+    expect(prepararEdicaoChapa(atual, { fornecedor: 'X' }, true)).toEqual({ fornecedor: 'X' });
   });
 });

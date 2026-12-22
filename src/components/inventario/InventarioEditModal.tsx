@@ -1,4 +1,4 @@
-import { recalcularChapa, campoInalterado, protegerTotaisChapa } from '@/lib/chapaEdicao';
+import { prepararEdicaoChapa, campoInalterado, podeEditarTotalChapa } from '@/lib/chapaEdicao';
 import { useState, useRef } from 'react';
 import { formatTons, kgToTons, tonsToKg } from '@/lib/blocoPeso';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -66,7 +66,7 @@ type EditableField = {
   value: string | number | null;
   type: 'text' | 'number' | 'date';
   operadorEditable?: boolean;
-  /** Campo calculado automaticamente ao gravar — sempre bloqueado */
+  /** Campo calculado; correção manual exclusiva do superadmin */
   computed?: boolean;
 };
 
@@ -169,8 +169,9 @@ export default function InventarioEditModal({ forma, data, itemId, photosOnly = 
   const supabase = useSupabaseEmpresa();
   const queryClient = useQueryClient();
   const { uploadImage, isUploading } = useImageUpload();
-  const { isAdmin, isOperador: isOperadorRole } = useAuth();
+  const { isAdmin, isSuperadmin, isOperador: isOperadorRole } = useAuth();
   const isOperador = !photosOnly && isOperadorRole && !isAdmin;
+  const podeEditarTotais = podeEditarTotalChapa(isSuperadmin, photosOnly);
 
   const tableName = forma === 'bloco' ? 'blocos' : forma === 'chapa' ? 'chapas' : 'ladrilho';
 
@@ -194,12 +195,16 @@ export default function InventarioEditModal({ forma, data, itemId, photosOnly = 
     if (forma !== 'chapa' || photosOnly) return {} as Record<string, unknown>;
     const alterados: Record<string, unknown> = {};
     editableFields.forEach(f => {
-      if (f.computed || f.type !== 'number') return;
+      if ((f.computed && !podeEditarTotais) || f.type !== 'number') return;
       const v = fieldValues[f.field];
       if (campoInalterado(v, f.value)) return;
       alterados[f.field] = v != null && v !== '' ? Number(v) : null;
     });
-    return recalcularChapa(data as unknown as Record<string, unknown>, alterados);
+    try {
+      return prepararEdicaoChapa(data as unknown as Record<string, unknown>, alterados, podeEditarTotais);
+    } catch {
+      return {} as Record<string, unknown>;
+    }
   })();
 
   const updateMutation = useMutation({
@@ -264,7 +269,7 @@ export default function InventarioEditModal({ forma, data, itemId, photosOnly = 
     }
 
     editableFields.forEach(f => {
-      if (f.computed) return;
+      if (f.computed && !podeEditarTotais) return;
       if (isOperador && !f.operadorEditable) return;
       const newVal = fieldValues[f.field];
       // Só se grava o que foi alterado: um campo intocado nunca é reescrito
@@ -291,9 +296,14 @@ export default function InventarioEditModal({ forma, data, itemId, photosOnly = 
     const preco = current('preco_unitario');
 
     if (forma === 'chapa') {
-      Object.assign(updates, recalcularChapa(data as unknown as Record<string, unknown>, updates));
-      const seguros = protegerTotaisChapa(updates);
-      Object.keys(updates).forEach(k => { if (!(k in seguros)) delete updates[k]; });
+      try {
+        const seguros = prepararEdicaoChapa(data as unknown as Record<string, unknown>, updates, podeEditarTotais);
+        Object.keys(updates).forEach(k => { if (!(k in seguros)) delete updates[k]; });
+        Object.assign(updates, seguros);
+      } catch {
+        toast.error(t('inventory.edit.invalidSlabQuantity'));
+        return;
+      }
     } else if (forma === 'bloco') {
       const kg = current('quantidade_kg');
       // Um bloco ativo sem peso deixaria de contar como disponível (isBlocoDisponivel):
@@ -360,21 +370,25 @@ export default function InventarioEditModal({ forma, data, itemId, photosOnly = 
               {t('inventory.edit.photosOnlyNote', { defaultValue: 'Pode apenas gerir as fotografias deste registo.' })}
             </p>
           )}
+          {forma === 'chapa' && podeEditarTotais && (
+            <p className="text-xs text-muted-foreground">{t('inventory.edit.superadminQuantityNote')}</p>
+          )}
         </DialogHeader>
 
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {editableFields.map(f => {
-              const locked = photosOnly || !!f.computed || (isOperador && !f.operadorEditable);
+              const locked = photosOnly || (!!f.computed && !podeEditarTotais) || (isOperador && !f.operadorEditable);
               return (
                 <div key={f.field} className="space-y-1">
-                  <Label className="flex items-center gap-1">
+                  <Label htmlFor={`${itemId}-${f.field}`} className="flex items-center gap-1">
                     {f.label}
                     {locked && <Lock className="h-3 w-3 text-muted-foreground" />}
                   </Label>
                   <Input
+                    id={`${itemId}-${f.field}`}
                     type={f.type}
-                    value={(f.computed && f.field in totaisChapa ? (totaisChapa[f.field] as number) : fieldValues[f.field]) ?? ''}
+                    value={(f.computed && campoInalterado(fieldValues[f.field], f.value) && f.field in totaisChapa ? (totaisChapa[f.field] as number) : fieldValues[f.field]) ?? ''}
                     disabled={locked}
                     className={cn(locked && 'bg-muted cursor-not-allowed opacity-60')}
                     onChange={e => setFieldValues(prev => ({
